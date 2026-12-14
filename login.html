@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · UPSC Preparation Tracker</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}
+.card{width:min(440px,100%);background:#fff;border:1px solid #e5e9f0;border-radius:20px;padding:30px;box-shadow:0 18px 55px rgba(24,39,75,.09)}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:24px}.logo{width:42px;height:42px;border-radius:13px;background:#e8edff;display:grid;place-items:center;font-size:22px}
+h1{font-size:23px;margin:0 0 6px;letter-spacing:-.5px}p{color:#687386;margin:0 0 23px;font-size:14px;line-height:1.5}
+.tabs{display:flex;background:#f1f3f8;padding:4px;border-radius:11px;margin-bottom:20px}.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:8px;font-weight:600;color:#667085;cursor:pointer}.tabs button.active{background:#fff;color:#24324a;box-shadow:0 1px 4px #10182818}
+label{display:block;font-size:12px;font-weight:650;color:#475467;margin:13px 0 6px}input{width:100%;padding:12px 13px;border:1px solid #d8deea;border-radius:10px;font:inherit;outline:none}input:focus{border-color:#526fe4;box-shadow:0 0 0 3px #526fe41c}
+.primary{width:100%;border:0;background:#405fd0;color:white;padding:12px;border-radius:10px;font:inherit;font-weight:650;margin-top:19px;cursor:pointer}.primary:disabled{opacity:.55;cursor:wait}
+.message{display:none;margin-top:15px;padding:11px 12px;border-radius:9px;font-size:13px;line-height:1.45}.message.error{display:block;background:#fff0ef;color:#a52b25}.message.info{display:block;background:#edf5ff;color:#24558b}.foot{font-size:12px;color:#8992a2;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<section class="card">
+ <div class="brand"><div class="logo">📚</div><div><h1>UPSC Preparation Tracker</h1><div style="font-size:12px;color:#7a8495">Your study workspace, securely synced</div></div></div>
+ <p>Sign in to access your subjects, chapters, revision cycles and preparation progress from any device.</p>
+ <div class="tabs"><button id="loginTab" class="active" type="button">Log in</button><button id="signupTab" type="button">Create account</button></div>
+ <form id="authForm">
+  <label for="email">Email address</label><input id="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required>
+  <button class="primary" id="submitBtn" type="submit">Log in</button>
+ </form>
+ <div id="message" class="message" role="status"></div>
+ <div class="foot">Private account · Cloud-backed preparation tracker</div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://qkgnrrlumvghnnolxaee.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_T3YBdA3xOu3SLc4e3DNGMg_ckZF0OsG";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let mode="login";
+function showMessage(text,type="info"){$("message").className="message "+type;$("message").textContent=text;}
+function setMode(next){mode=next;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("submitBtn").textContent=mode==="login"?"Log in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";$("message").className="message";}
+$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");
+(async()=>{
+ const {data}=await supabase.auth.getSession();
+ if(data.session?.user)location.replace("./index.html");
+})();
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();
+ const email=$("email").value.trim(),password=$("password").value;
+ const btn=$("submitBtn");btn.disabled=true;
+ try{
+  if(mode==="login"){
+   const {error}=await supabase.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   location.replace("./index.html");
+  }else{
+   const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/index.html"}});
+   if(error)throw error;
+   if(data.session)location.replace("./index.html");
+   else showMessage("Account created. Check your email and confirm your address. Then return here to log in.","info");
+  }
+ }catch(err){showMessage(err.message||"Authentication failed. Please try again.","error");}
+ finally{btn.disabled=false;}
+};
+</script>
+</body>
+</html>
