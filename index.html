@@ -317,131 +317,71 @@ let data;
 try{data=normalizeData(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){data=freshData()}
 let modalMode="add",editIndex=-1;
 const $=id=>document.getElementById(id);
-let supabaseClient=null,currentUser=null,cloudChannel=null,cloudSaveTimer=null,cloudDirty=false,applyingCloudData=false,lastCloudUpdatedAt=null;
+let supabaseClient=null,currentUser=null,cloudChannel=null,cloudSaveTimer=null,cloudDirty=false,applyingCloudData=false,lastCloudUpdatedAt=null,localEditRevision=0;
+function cacheLocalData(dirty=false){
+ try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data,updatedAt:lastCloudUpdatedAt||new Date().toISOString(),dirty}));}catch(e){}
+}
 function save(){
  try{
   localStorage.setItem(KEY,JSON.stringify(data));
-  localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data,updatedAt:new Date().toISOString()}));
-  $("saveState").textContent="● Saved locally";
-  if(currentUser&&!applyingCloudData){cloudDirty=true;localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data,updatedAt:new Date().toISOString(),dirty:true}));scheduleCloudSave();}
- }catch(e){$("saveState").textContent="⚠ Browser storage unavailable — use Backup";}
+  localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data,updatedAt:lastCloudUpdatedAt||new Date().toISOString(),dirty:!!currentUser}));
+  $('saveState').textContent='● Saved locally';
+  if(currentUser&&!applyingCloudData){cloudDirty=true;localEditRevision++;scheduleCloudSave();}
+ }catch(e){$('saveState').textContent='⚠ Browser storage unavailable — use Backup';}
  render();
 }
-function setCloudStatus(message,isError=false){
- const el=$("cloudStatus");if(el){el.textContent=message;el.style.color=isError?"#b42318":"";}
-}
-function setAuthView(user){
- currentUser=user||null;
- $("cloudSignedOut").hidden=!!user;
- $("cloudSignedIn").hidden=!user;
- $("signedInEmail").textContent=user?user.email:"";
- if(!user)setCloudStatus("Not connected · Your data is saved locally");
-}
-function scheduleCloudSave(){
- if(!currentUser||!supabaseClient)return;
- clearTimeout(cloudSaveTimer);
- setCloudStatus(navigator.onLine?"Changes pending · syncing automatically…":"Offline · changes queued on this device");
- cloudSaveTimer=setTimeout(()=>syncToCloud(),900);
-}
+function setCloudStatus(message,isError=false){const el=$('cloudStatus');if(el){el.textContent=message;el.style.color=isError?'#b42318':'';}}
+function setAuthView(user){currentUser=user||null;$('cloudSignedOut').hidden=!!user;$('cloudSignedIn').hidden=!user;$('signedInEmail').textContent=user?user.email:'';if(!user)setCloudStatus('Not connected · Your data is saved locally');}
+function scheduleCloudSave(){if(!currentUser||!supabaseClient)return;clearTimeout(cloudSaveTimer);setCloudStatus(navigator.onLine?'Saving changes to cloud…':'Offline · changes saved on this device and queued');cloudSaveTimer=setTimeout(()=>syncToCloud(),700);}
 async function syncToCloud(){
  if(!currentUser||!supabaseClient||!cloudDirty)return;
- if(!navigator.onLine){setCloudStatus("Offline · changes queued on this device");return;}
- const snapshot=JSON.parse(JSON.stringify(data));
- setCloudStatus("Checking cloud version…");
- const {data:remote,error:readError}=await supabaseClient.from("tracker_data").select("updated_at").eq("user_id",currentUser.id).maybeSingle();
- if(readError){setCloudStatus("Could not verify cloud version · local changes are safe. "+readError.message,true);return;}
- if(remote&&lastCloudUpdatedAt&&remote.updated_at!==lastCloudUpdatedAt){
-  setCloudStatus("Sync conflict · another device changed the cloud copy. Your local changes are still saved here.",true);
-  if(confirm("Another device changed the cloud tracker since your last sync. Replace that newer cloud version with this device's local version? Click Cancel to keep local changes pending.")){lastCloudUpdatedAt=remote.updated_at;}else return;
- }
- setCloudStatus("Syncing to cloud…");
- const newUpdatedAt=new Date().toISOString();
- const {error}=await supabaseClient.from("tracker_data").upsert({user_id:currentUser.id,data:snapshot,updated_at:newUpdatedAt},{onConflict:"user_id"});
- if(error){setCloudStatus("Sync failed · local changes are safe. "+error.message,true);return;}
- cloudDirty=false;lastCloudUpdatedAt=newUpdatedAt;
- try{localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data:snapshot,updatedAt:lastCloudUpdatedAt,dirty:false}));}catch(e){}
- setCloudStatus("☁️ Synced · "+new Date().toLocaleTimeString());
+ if(!navigator.onLine){setCloudStatus('Offline · changes saved on this device and queued');return;}
+ const revision=localEditRevision,snapshot=JSON.parse(JSON.stringify(data)),stamp=new Date().toISOString();
+ setCloudStatus('Syncing…');
+ const {error}=await supabaseClient.from('tracker_data').upsert({user_id:currentUser.id,data:snapshot,updated_at:stamp},{onConflict:'user_id'});
+ if(error){setCloudStatus('Cloud save failed · your changes remain saved on this device. '+error.message,true);return;}
+ lastCloudUpdatedAt=stamp;
+ if(revision===localEditRevision){cloudDirty=false;cacheLocalData(false);setCloudStatus('☁️ All changes saved');}
+ else{cloudDirty=true;scheduleCloudSave();}
 }
 async function loadCloudData(user){
- setCloudStatus("Checking cloud data…");
- const {data:row,error}=await supabaseClient.from("tracker_data").select("data,updated_at").eq("user_id",user.id).maybeSingle();
- if(error){setCloudStatus("Could not load cloud data · "+error.message,true);return;}
- const localRaw=localStorage.getItem(KEY);
- let localData=null,localDirtyFlag=false;
- try{localData=localRaw?normalizeData(JSON.parse(localRaw)):null;const cached=JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY)||"null");localDirtyFlag=!!cached?.dirty;}catch(e){}
- if(!row){
-  if(localData){
-   data=localData;cloudDirty=true;
-   setCloudStatus("First sync · uploading this browser's existing tracker…");
-   await syncToCloud();
-  }else{
-   data=freshData();cloudDirty=true;await syncToCloud();
-  }
+ setCloudStatus('Loading your cloud tracker…');
+ const {data:row,error}=await supabaseClient.from('tracker_data').select('data,updated_at').eq('user_id',user.id).maybeSingle();
+ if(error){let cached=null;try{cached=JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY)||'null');}catch(e){}if(cached?.data){data=normalizeData(cached.data);render();setCloudStatus('Cloud unavailable · showing saved offline copy. '+error.message,true);}else setCloudStatus('Could not load cloud data · '+error.message,true);return;}
+ if(row){
+  // Existing cloud record is authoritative; replace this device's local copy silently.
+  applyingCloudData=true;data=normalizeData(row.data);lastCloudUpdatedAt=row.updated_at;cloudDirty=false;localEditRevision++;cacheLocalData(false);applyingCloudData=false;render();setCloudStatus('☁️ Cloud tracker loaded');
  }else{
-  lastCloudUpdatedAt=row.updated_at;
-  if(localData&&localDirtyFlag){
-   const uploadLocal=confirm("This device has offline changes that have not reached the cloud. Click OK to upload this device's local tracker and replace the cloud copy. Click Cancel to load the cloud copy instead. Export a backup first if unsure.");
-   if(uploadLocal){data=localData;cloudDirty=true;await syncToCloud();subscribeToCloud(user);return;}
-  }else if(localData){
-   const useCloud=confirm("Cloud tracker data already exists. Click OK to load the cloud version on this device. Click Cancel to upload this browser's existing local tracker instead. If unsure, export a JSON backup first.");
-   if(!useCloud){const uploadLocal=confirm("Upload this browser's tracker and replace the cloud copy? This affects your other devices. Choose Cancel to keep the cloud copy.");if(uploadLocal){data=localData;cloudDirty=true;await syncToCloud();return;}}
-  }
-  applyingCloudData=true;
-  data=normalizeData(row.data);
-  try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data,updatedAt:row.updated_at,dirty:false}));}catch(e){}
-  applyingCloudData=false;cloudDirty=false;render();
-  setCloudStatus("☁️ Cloud data loaded · "+new Date(row.updated_at).toLocaleString());
+  // Only seed cloud from local data when this account has no cloud record yet.
+  let local=null;try{const raw=localStorage.getItem(KEY);if(raw)local=normalizeData(JSON.parse(raw));else{const c=JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY)||'null');if(c?.data)local=normalizeData(c.data);}}catch(e){}
+  data=local||freshData();cloudDirty=true;localEditRevision++;setCloudStatus('Setting up your cloud tracker…');await syncToCloud();
  }
  subscribeToCloud(user);
 }
 function subscribeToCloud(user){
  if(cloudChannel)supabaseClient.removeChannel(cloudChannel);
- cloudChannel=supabaseClient.channel("tracker-sync-"+user.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"tracker_data",filter:"user_id=eq."+user.id},payload=>{
+ cloudChannel=supabaseClient.channel('tracker-sync-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'tracker_data',filter:'user_id=eq.'+user.id},payload=>{
   if(!payload.new||!payload.new.data)return;
-  if(cloudDirty){setCloudStatus("Another device updated the tracker · local edits pending. Use Sync now after reviewing.",true);return;}
-  applyingCloudData=true;data=normalizeData(payload.new.data);
-  try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(CLOUD_CACHE_KEY,JSON.stringify({data,updatedAt:payload.new.updated_at,dirty:false}));}catch(e){}
-  applyingCloudData=false;lastCloudUpdatedAt=payload.new.updated_at;render();
-  setCloudStatus("☁️ Updated from another device · "+new Date().toLocaleTimeString());
- }).subscribe();
+  // Ignore this browser's own write echo.
+  if(lastCloudUpdatedAt&&Date.parse(payload.new.updated_at)===Date.parse(lastCloudUpdatedAt))return;
+  if(cloudDirty){setCloudStatus('Saving latest changes…');return;}
+  applyingCloudData=true;data=normalizeData(payload.new.data);lastCloudUpdatedAt=payload.new.updated_at;localEditRevision++;cacheLocalData(false);applyingCloudData=false;render();setCloudStatus('☁️ Updated from another device');
+ }).subscribe(status=>{if(status==='SUBSCRIBED'&&!cloudDirty)setCloudStatus('☁️ Connected · changes sync automatically');});
 }
 async function initializeCloud(){
- if(!window.supabase?.createClient){setCloudStatus("Supabase library could not load · app remains available locally",true);return;}
+ if(!window.supabase?.createClient){setCloudStatus('Supabase library could not load · app remains available locally',true);return;}
  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
- const {data:{session}}=await supabaseClient.auth.getSession();
- setAuthView(session?.user||null);
- if(session?.user)await loadCloudData(session.user);
- supabaseClient.auth.onAuthStateChange((event,session)=>{
-  setAuthView(session?.user||null);
-  if(event==="SIGNED_IN"&&session?.user)setTimeout(()=>loadCloudData(session.user),0);
-  if(event==="SIGNED_OUT"){if(cloudChannel)supabaseClient.removeChannel(cloudChannel);cloudChannel=null;cloudDirty=false;}
- });
+ const {data:sessionData,error}=await supabaseClient.auth.getSession();if(error){setCloudStatus('Authentication check failed · '+error.message,true);return;}
+ setAuthView(sessionData?.session?.user||null);if(sessionData?.session?.user)await loadCloudData(sessionData.session.user);
+ supabaseClient.auth.onAuthStateChange((event,session)=>{setAuthView(session?.user||null);if(event==='SIGNED_IN'&&session?.user)setTimeout(()=>loadCloudData(session.user),0);if(event==='SIGNED_OUT'){if(cloudChannel)supabaseClient.removeChannel(cloudChannel);cloudChannel=null;cloudDirty=false;clearTimeout(cloudSaveTimer);}});
 }
-$("signInBtn").onclick=async()=>{
- const email=$("authEmail").value.trim(),password=$("authPassword").value;
- if(!email||!password)return alert("Enter your email and password.");
- $("signInBtn").disabled=true;
- const {error}=await supabaseClient.auth.signInWithPassword({email,password});
- $("signInBtn").disabled=false;
- if(error)alert("Login failed: "+error.message);
-};
-$("signUpBtn").onclick=async()=>{
- const email=$("authEmail").value.trim(),password=$("authPassword").value;
- if(!email||password.length<6)return alert("Enter an email and a password with at least 6 characters.");
- $("signUpBtn").disabled=true;
- const {data:result,error}=await supabaseClient.auth.signUp({email,password});
- $("signUpBtn").disabled=false;
- if(error)alert("Account creation failed: "+error.message);
- else if(!result.session)alert("Account created. Check your email to confirm the account, then log in.");
- else alert("Account created and logged in.");
-};
-$("signOutBtn").onclick=async()=>{if(cloudDirty&&!confirm("There are unsynced changes. Log out anyway?"))return;const {error}=await supabaseClient.auth.signOut();if(error)alert(error.message);};
-$("syncNowBtn").onclick=()=>{if(cloudDirty)syncToCloud();else setCloudStatus("Already synced · waiting for updates from your other devices");};
-window.addEventListener("online",()=>{if(cloudDirty)syncToCloud();else setCloudStatus("Online · waiting for changes");});
-window.addEventListener("offline",()=>setCloudStatus("Offline · changes will be queued on this device"));
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-}
+$('signInBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password)return alert('Enter your email and password.');$('signInBtn').disabled=true;const {error}=await supabaseClient.auth.signInWithPassword({email,password});$('signInBtn').disabled=false;if(error)alert('Login failed: '+error.message);};
+$('signUpBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6)return alert('Enter an email and a password with at least 6 characters.');$('signUpBtn').disabled=true;const {data:result,error}=await supabaseClient.auth.signUp({email,password});$('signUpBtn').disabled=false;if(error)alert('Account creation failed: '+error.message);else if(!result.session)alert('Account created. Check your email to confirm the account, then log in.');else alert('Account created and logged in.');};
+$('signOutBtn').onclick=async()=>{if(cloudDirty){await syncToCloud();if(cloudDirty)return alert('Changes are still waiting to sync. Stay signed in until the connection is restored.');}const {error}=await supabaseClient.auth.signOut();if(error)alert(error.message);};
+$('syncNowBtn').onclick=()=>{if(cloudDirty)syncToCloud();else setCloudStatus('☁️ All changes saved');};
+window.addEventListener('online',()=>{if(cloudDirty)syncToCloud();else if(currentUser)loadCloudData(currentUser);else setCloudStatus('Online · sign in to sync your tracker');});
+window.addEventListener('offline',()=>setCloudStatus('Offline · changes saved on this device and queued'));
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 function getSubjects(){return data.sections[data.activeSection]||[]}
 function active(){let list=getSubjects();return list.find(s=>s.name===data.activeBySection[data.activeSection])||list[0]}
