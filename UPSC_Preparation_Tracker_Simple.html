@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPSC Preparation Tracker</title>
+<style>
+:root{--bg:#f7f8fa;--surface:#fff;--text:#202633;--muted:#778091;--line:#e8ebf0;--blue:#3659c9;--blue-light:#eef2ff;--green:#21845b;--orange:#a96a1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{max-width:1120px;margin:auto;padding:30px 22px 18px}h1{font-size:27px;letter-spacing:-.6px;margin:0 0 4px}p{margin:0;color:var(--muted)}
+main{max-width:1120px;margin:auto;padding:0 22px 50px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}.stat,.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.stat{padding:14px 16px}.num{font-size:25px;font-weight:700;letter-spacing:-.5px}.label{font-size:12px;color:var(--muted)}
+.panel{padding:16px;margin-bottom:14px}.progress-head{display:flex;justify-content:space-between;gap:10px}.track{height:7px;background:#edf0f4;border-radius:20px;margin-top:10px;overflow:hidden}.track span{display:block;height:100%;background:var(--blue);width:0}
+button,input,select{font:inherit}button{border:0;background:var(--blue);color:white;padding:9px 13px;border-radius:8px;cursor:pointer}button.light{background:#f0f2f6;color:#303949}button.warn{background:#fff1f0;color:#a33}
+input,select{border:1px solid #dfe3e9;border-radius:7px;padding:8px;background:white;color:var(--text);min-width:0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.toolbar input{flex:1;min-width:180px}
+h2{font-size:16px;margin:0 0 12px}.subject-list{display:grid;gap:8px}
+.subject-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 13px;cursor:pointer}
+.subject-row.active{border-color:#aebdf5;background:var(--blue-light)}.subject-name{font-weight:650}.subject-meta{font-size:12px;color:var(--muted)}
+.subject-layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:14px;align-items:start}
+.subject-sidebar{position:sticky;top:12px}.subject-main{min-width:0}
+.addline{display:flex;gap:7px;margin-top:10px}.addline input{flex:1;width:100%}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:730px}th{text-align:left;color:var(--muted);font-size:11px;font-weight:600;padding:9px;border-bottom:1px solid var(--line)}td{padding:9px;border-bottom:1px solid #f0f1f4;vertical-align:middle}tr:last-child td{border-bottom:0}
+td input,td select{width:100%;font-size:12px;padding:7px}.chapter{font-weight:600}.sub{font-size:11px;color:var(--muted);font-weight:400}
+.actions{display:flex;gap:6px}.priority{font-size:11px;font-weight:650;padding:4px 7px;border-radius:5px;background:#f2f4f7;white-space:nowrap}.priority.high{background:#fff0ed;color:#b54735}.priority.medium{background:#fff7e8;color:#9a6700}.priority.low{background:#eef8f2;color:#21845b}.status-select{min-width:126px;font-weight:650}.status-completed{background:#e8f7ef;color:#147a4b;border-color:#c9ead8}.status-progress{background:#fff4df;color:#9a6700;border-color:#f2dfb5}.status-skip{background:#f1f2f4;color:#737b88;border-color:#e1e4e8}.status-pending{background:#f5f6f8;color:#586273}.priority-high{background:#fff0ed;color:#b54735;border-color:#f5d0c9}.priority-medium{background:#fff7e8;color:#9a6700;border-color:#f0dfb9}.priority-low{background:#eef8f2;color:#21845b;border-color:#cde9d8}.delete-btn{color:#a33}.tiny{padding:6px 8px;font-size:12px}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.modal-back{position:fixed;inset:0;background:#11182766;display:none;align-items:center;justify-content:center;padding:18px}.modal{background:white;border-radius:13px;padding:18px;width:min(430px,100%)}.modal h3{margin:0 0 12px}.modal input{width:100%;margin:5px 0 12px}
+.footer{font-size:12px;color:var(--muted);margin:12px 2px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}}\n@media(max-width:760px){header{padding:24px 15px 14px}main{padding:0 15px 35px}.stats{grid-template-columns:repeat(2,1fr)}.subject-layout{grid-template-columns:1fr}.subject-sidebar{position:static}.subject-list{grid-template-columns:repeat(2,minmax(0,1fr))}.subject-row{align-items:flex-start;flex-direction:column}}
+@media(max-width:430px){.subject-list{grid-template-columns:1fr}.num{font-size:22px}}
+@media print{body{background:white}.toolbar,.subject-sidebar button,.actions,.footer{display:none!important}.subject-layout{display:block}.panel,.stat{break-inside:avoid}}
+
+
+.section-tabs{display:flex;gap:5px;padding:5px;background:#eef0f4;border-radius:10px;width:max-content;max-width:100%;margin:8px 0 16px;overflow:auto}
+.section-tab{background:transparent;color:#626c7c;border-radius:7px;padding:9px 17px;font-weight:650;font-size:13px;white-space:nowrap}
+.section-tab:hover{background:#e5e8ee}
+.section-tab.active{background:#fff;color:#27334a;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.section-heading{display:flex;align-items:center;justify-content:space-between;margin:4px 0 13px}
+.section-heading h2{font-size:19px;margin:0 0 2px;letter-spacing:-.3px}
+.section-heading p{font-size:12px}
+@media(max-width:600px){.section-tabs{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}.section-tab{padding:9px 5px;font-size:12px}}
+
+
+.theme-input{min-width:112px!important;width:100%;font-size:11px!important;background:#fafbfc;border:1px solid #e8ebf0;border-radius:7px;padding:7px 8px}
+.confidence-stars{display:flex;gap:1px;white-space:nowrap}
+.confidence-star{background:transparent!important;color:#c8ced8!important;padding:2px 1px!important;font-size:17px!important;line-height:1;border:0!important;cursor:pointer}
+.confidence-star.on{color:#e6a323!important}
+.confidence-star:hover{transform:scale(1.12)}
+#sortBy{min-width:160px}
+
+/* Refined board layout */
+header{padding-top:34px;padding-bottom:22px}
+h1{font-size:29px;font-weight:720;letter-spacing:-.9px}
+main{max-width:1240px}
+.stat{border-radius:11px;padding:15px 17px;box-shadow:0 1px 2px rgba(16,24,40,.025)}
+.stat .num{font-size:26px}
+.panel{border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.025)}
+.subject-sidebar h2{font-size:14px;color:#667085;text-transform:uppercase;letter-spacing:.06em}
+.subject-row{min-height:62px;border-radius:9px;transition:background .15s,border-color .15s}
+.subject-row:hover{background:#f8f9fc;border-color:#cfd5e1}
+.subject-row.active{background:#f0f3ff;border-color:#b8c5f5;box-shadow:inset 3px 0 #526bd4}
+.subject-name{font-size:13px}
+.subject-meta{font-size:11px}
+.subject-main>.panel{padding:18px}
+#activeTitle{font-size:19px;margin-bottom:3px}
+#subjectSummary{font-size:12px}
+.toolbar{margin:17px 0 13px}
+.toolbar input{height:38px;border-radius:8px;background:#fbfcfe}
+.toolbar select{height:38px;border-radius:8px}
+.table-wrap{border:1px solid #edf0f3;border-radius:9px}
+table{min-width:850px;border-collapse:separate;border-spacing:0}
+thead{background:#f8f9fb}
+th{background:#f8f9fb;text-transform:uppercase;letter-spacing:.045em;font-size:10px;padding:12px 10px;border-bottom:1px solid #e9edf2;white-space:nowrap}
+th:first-child{border-top-left-radius:9px}
+th:last-child{border-top-right-radius:9px}
+td{padding:11px 9px;border-bottom:1px solid #f0f2f5;background:#fff}
+tbody tr:hover td{background:#fcfcfe}
+.chapter{font-size:12px;line-height:1.35}
+.sub{margin-top:4px;font-size:10px}
+td input{height:32px;border-radius:7px;background:#fbfcfe}
+td input:focus,.toolbar input:focus,select:focus{outline:2px solid #dbe4ff;border-color:#8298ed}
+
+/* Pill-like dropdowns inspired by Monday.com */
+td select{
+ appearance:none;-webkit-appearance:none;
+ border:1px solid transparent;border-radius:7px;
+ padding:7px 27px 7px 10px;
+ min-height:31px;width:100%;
+ font-size:11px;font-weight:650;letter-spacing:.005em;
+ cursor:pointer;white-space:nowrap;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 8px center;
+ transition:filter .15s,box-shadow .15s;
+}
+td select:hover{filter:brightness(.975);box-shadow:0 0 0 1px rgba(30,41,59,.06)}
+td select:focus{outline:none;box-shadow:0 0 0 2px #cbd5ff}
+.priority-high{background-color:#ffe9e6;color:#b54735;border-color:#f7d0c9}
+.priority-medium{background-color:#fff3d9;color:#946200;border-color:#f1dfb5}
+.priority-low{background-color:#e8f6ee;color:#18794e;border-color:#cce9d8}
+.status-completed{background-color:#dff4e8;color:#16764b;border-color:#c7ead6}
+.status-progress{background-color:#fff0cf;color:#986300;border-color:#f2dfb2}
+.status-skip{background-color:#eceef2;color:#697386;border-color:#dfe3e8}
+.status-pending{background-color:#f0f2f5;color:#586273;border-color:#e4e7ec}
+.test-passed{background-color:#e3f5eb;color:#16764b;border-color:#ccebd9}
+.test-attempted{background-color:#e8efff;color:#3659a8;border-color:#d5e0ff}
+.test-scheduled{background-color:#f0eaff;color:#6941a5;border-color:#e2d6fa}
+.test-retest-required{background-color:#fff0e8;color:#b45b26;border-color:#f5d7c5}
+.test-not-attempted{background-color:#f0f2f5;color:#667085;border-color:#e4e7ec}
+.revision-done{background-color:#e5f5ec;color:#16764b;border-color:#d0ebdc}
+.revision-due{background-color:#fff0cf;color:#986300;border-color:#f2dfb2}
+.revision-skipped{background-color:#f0f2f5;color:#7b8493;border-color:#e4e7ec}
+.revision-pending{background-color:#f7f8fa;color:#667085;border-color:#e7eaf0}
+details summary{font-size:11px;font-weight:650;color:#5264a9;padding:7px 9px;border-radius:7px;background:#f1f3ff;cursor:pointer;white-space:nowrap}
+details[open] summary{margin-bottom:5px}
+.revision-select{font-size:10px!important;min-height:27px!important}
+.actions{gap:5px}
+.tiny{border-radius:7px}
+.delete-btn{background:#fff3f2!important;color:#b54735!important}
+.footer{line-height:1.6}
+@media(max-width:760px){
+ .subject-main>.panel{padding:12px}
+ .subject-row{min-height:54px}
+ table{min-width:820px}
+}
+
+
+/* Responsive usability pass */
+button,select,input{touch-action:manipulation}
+button{min-height:34px}
+.subject-layout{grid-template-columns:225px minmax(0,1fr);gap:12px}
+.subject-sidebar{min-width:0}
+.subject-main{min-width:0}
+.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+table{min-width:920px}
+td,th{white-space:nowrap}
+td:first-child{white-space:normal;min-width:190px}
+.theme-input{min-width:120px}
+@media(max-width:760px){
+ header{padding:20px 14px 12px}
+ h1{font-size:23px}
+ main{padding:0 12px 30px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat{padding:11px 12px}
+ .stat .num{font-size:22px}
+ .section-tabs{position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #17233d0c}
+ .subject-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+ .subject-sidebar{position:static;padding:12px}
+ .subject-list{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px}
+ .subject-row{flex:0 0 160px;min-height:54px;padding:9px 10px}
+ .addline{margin-top:9px}
+ .subject-main>.panel{padding:12px}
+ .top{align-items:flex-start}
+ .top .actions{flex-wrap:wrap;justify-content:flex-end}
+ .toolbar{display:grid;grid-template-columns:1fr 1fr}
+ .toolbar input{grid-column:1/-1;min-width:0;width:100%}
+ .toolbar select{width:100%;min-width:0}
+ .table-wrap{border-radius:8px}
+ .footer{font-size:11px}
+}
+@media(max-width:420px){
+ .section-tab{font-size:11px;padding:8px 3px}
+ .top .actions button{font-size:11px;padding:7px 8px}
+ .subject-row{flex-basis:145px}
+ .toolbar{grid-template-columns:1fr}
+ .toolbar input{grid-column:auto}
+}
+
+</style>
+</head>
+<body>
+<header>
+ <h1>UPSC Preparation Tracker</h1>
+ <p>Four workspaces for GS, CSAT, tests and current affairs.</p>
+</header>
+<main>
+ <nav class="section-tabs" id="sectionTabs" aria-label="Preparation sections">
+  <button class="section-tab active" data-section="GS">GS</button>
+  <button class="section-tab" data-section="CSAT">CSAT</button>
+  <button class="section-tab" data-section="Test">Test</button>
+  <button class="section-tab" data-section="Current Affairs">Current Affairs</button>
+ </nav>
+ <div class="section-heading"><div><h2 id="sectionTitle">General Studies</h2><p id="sectionDescription">Subject-wise syllabus and revision tracking</p></div></div>
+ <section class="stats">
+  <div class="stat"><div class="num" id="subjectsCount">1</div><div class="label">Subjects</div></div>
+  <div class="stat"><div class="num" id="chaptersCount">0</div><div class="label">Total chapters</div></div>
+  <div class="stat"><div class="num" id="doneCount">0</div><div class="label">Completed</div></div>
+  <div class="stat"><div class="num" id="testsCount">0</div><div class="label">Tests attempted</div></div><div class="stat"><div class="num" id="skippedCount">0</div><div class="label">Excluded (✕)</div></div>
+ </section>
+ <section class="panel">
+  <div class="progress-head"><strong>Overall syllabus progress</strong><strong id="percent">0%</strong></div>
+  <div class="track"><span id="progressBar"></span></div>
+ </section>
+ <div class="subject-layout">
+  <aside class="panel subject-sidebar">
+   <h2>Subjects</h2>
+   <div class="subject-list" id="subjectList"></div>
+   <div class="addline"><input id="newSubject" placeholder="Add a subject"><button id="addSubject">Add</button></div>
+  </aside>
+  <section class="subject-main">
+   <div class="panel">
+    <div class="top" style="margin:0">
+     <div><h2 id="activeTitle">Polity</h2><p id="subjectSummary">Chapter-level progress</p></div>
+     <div class="actions"><button class="light tiny" id="addChapter">+ Chapter</button><button class="light tiny" id="export">CSV</button><button class="light tiny" id="backup">Backup</button><button class="light tiny" id="restore">Restore</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
+    </div>
+    <div class="toolbar">
+     <input id="search" placeholder="Find a chapter">
+     <select id="statusFilter"><option value="All">All statuses</option><option>Not started</option><option>In progress</option><option>Completed</option><option>✕ Not doing</option></select>
+     <select id="sortBy" aria-label="Sort chapters"><option value="manual">Sort: Default</option><option value="priority">Priority: High to Low</option><option value="priority-low">Priority: Low to High</option><option value="confidence">Confidence: High to Low</option><option value="theme">Theme: A to Z</option><option value="name">Chapter: A to Z</option></select>
+    </div>
+    <div class="table-wrap" id="chapterTable"></div>
+   </div>
+   <p class="footer"><span id="saveState">● Saved in this browser</span> · Use Backup to carry your complete tracker safely into a newly downloaded version.</p>
+  </section>
+ </div>
+</main>
+<div class="modal-back" id="modal">
+ <div class="modal"><h3 id="modalTitle">Add chapter</h3><input id="modalInput" placeholder="Chapter name"><div class="actions" style="justify-content:flex-end"><button class="light" id="cancelModal">Cancel</button><button id="saveModal">Save</button></div></div>
+</div>
+<script>
+const KEY="upsc_prep_tracker_v2";
+const defaultChapters=[
+"Historical Background","Making of the Constitution","Concept of Constitution","Salient Features of the Constitution","Preamble","Union and Its Territory","Citizenship","Fundamental Rights","Directive Principles of State Policy","Fundamental Duties","Amendment of the Constitution","Basic Structure of the Constitution","Parliamentary System","Federal System","Centre-State Relations","Inter-State Relations","Emergency Provisions","President","Vice-President","Prime Minister","Central Council of Ministers","Cabinet Committees","Parliament","Parliamentary Committees","Indian Parliamentary Group","Supreme Court","Judicial Review","Judicial Activism","Public Interest Litigation","Governor","Chief Minister","State Council of Ministers","State Legislature","High Court","Subordinate Courts","Tribunals","Panchayati Raj","Municipalities","Union Territories","Scheduled and Tribal Areas","Election Commission","Union Public Service Commission","State Public Service Commission","Finance Commission","GST Council","National Commission for Scheduled Castes","National Commission for Scheduled Tribes","National Commission for Backward Classes","Special Officer for Linguistic Minorities","Comptroller and Auditor General","Attorney General","Advocate General","NITI Aayog","National Human Rights Commission","Central Information Commission","Central Vigilance Commission","Central Bureau of Investigation","Lokpal and Lokayuktas","Political Parties","Elections","Electoral Reforms","Anti-Defection Law","Pressure Groups","National Integration","Foreign Policy","Landmark Judgements","World Constitutions"
+];
+const spectrumChapters=[
+"Sources for the History of Modern India",
+"Major Approaches to the History of Modern India",
+"Advent of the Europeans in India",
+"India on the Eve of British Conquest",
+"Expansion and Consolidation of British Power in India",
+"People’s Resistance Against British Before 1857",
+"The Revolt of 1857",
+"Socio-Religious Reform Movements: General Features",
+"A General Survey of Socio-Cultural Reform Movements",
+"Beginning of Modern Nationalism in India",
+"Indian National Congress: Foundation and the Moderate Phase",
+"Era of Militant Nationalism (1905–1909)",
+"First Phase of Revolutionary Activities (1907–1917)",
+"First World War and Nationalist Response",
+"Emergence of Gandhi",
+"Non-Cooperation Movement and Khilafat Aandolan",
+"Emergence of Swarajists, Socialist Ideas, Revolutionary Activities and Other New Forces",
+"Simon Commission and the Nehru Report",
+"Civil Disobedience Movement and Round Table Conferences",
+"Debates on the Future Strategy after Civil Disobedience",
+"Congress Rule in Provinces",
+"Nationalist Response in the Wake of World War II",
+"Quit India Movement, Demand for Pakistan, and the INA",
+"Post-War National Scenario",
+"Independence with Partition",
+"Constitutional, Administrative and Judicial Developments",
+"Survey of British Policies in India",
+"Economic Impact of British Rule in India",
+"Development of Indian Press",
+"Development of Education",
+"Peasant Movements 1857–1947",
+"The Movement of the Working Class",
+"Challenges before the Newborn Nation",
+"The Indian States",
+"Making of the Constitution for India",
+"The Evolution of Nationalist Foreign Policy",
+"First General Elections",
+"Developments under Nehru’s Leadership (1947–64)",
+"After Nehru"
+];
+const makeChapter=name=>({name,theme:"",confidence:0,status:"Not started",priority:"Medium",test:"Not attempted",score:"",date:"",pyq:"Pending",r1:"Pending",r2:"Pending",r3:"Pending",r4:"Pending",r5:"Pending",notes:""});
+function freshData(){
+ return {activeSection:"GS",active:"Polity",subjects:[
+  {name:"Polity",chapters:defaultChapters.map(makeChapter)},
+  {name:"Modern History – Spectrum (31st Ed., 2025)",chapters:spectrumChapters.map(makeChapter)}
+ ],sections:{
+  "GS":[{name:"Polity",chapters:defaultChapters.map(makeChapter)},{name:"Modern History – Spectrum (31st Ed., 2025)",chapters:spectrumChapters.map(makeChapter)}],
+  "CSAT":[{name:"CSAT",chapters:[]}],
+  "Test":[{name:"Test Series",chapters:[]}],
+  "Current Affairs":[{name:"Monthly Current Affairs",chapters:[]}]
+ },activeBySection:{"GS":"Polity","CSAT":"CSAT","Test":"Test Series","Current Affairs":"Monthly Current Affairs"}};
+}
+function normalizeData(d){
+ if(!d||typeof d!=="object")return freshData();
+ if(!d.sections){
+  const subjects=Array.isArray(d.subjects)?d.subjects:[];
+  d.sections={"GS":subjects,"CSAT":[{name:"CSAT",chapters:[]}],"Test":[{name:"Test Series",chapters:[]}],"Current Affairs":[{name:"Monthly Current Affairs",chapters:[]}]};
+ }
+ for(const section of ["GS","CSAT","Test","Current Affairs"])if(!Array.isArray(d.sections[section]))d.sections[section]=[];
+ const gs=d.sections.GS;
+ if(!gs.some(s=>s.name==="Modern History – Spectrum (31st Ed., 2025)") && !d.sections.GS.length){
+  gs.push({name:"Polity",chapters:defaultChapters.map(makeChapter)},{name:"Modern History – Spectrum (31st Ed., 2025)",chapters:spectrumChapters.map(makeChapter)});
+ }
+ if(!d.sections.CSAT.length)d.sections.CSAT.push({name:"CSAT",chapters:[]});
+ if(!d.sections.Test.length)d.sections.Test.push({name:"Test Series",chapters:[]});
+ if(!d.sections["Current Affairs"].length)d.sections["Current Affairs"].push({name:"Monthly Current Affairs",chapters:[]});
+ if(!d.activeSection||!d.sections[d.activeSection])d.activeSection="GS";
+ if(!d.activeBySection)d.activeBySection={};
+ for(const [key,list] of Object.entries(d.sections))if(!d.activeBySection[key]||!list.some(s=>s.name===d.activeBySection[key]))d.activeBySection[key]=list[0]?.name||"";
+ for(const list of Object.values(d.sections))for(const s of list){if(!Array.isArray(s.chapters))s.chapters=[];for(const c of s.chapters){if(!c.priority)c.priority="Medium";if(!c.status)c.status="Not started";if(c.theme===undefined)c.theme="";if(c.confidence===undefined)c.confidence=0;if(c.notesMade===undefined)c.notesMade=false;}}
+ return d;
+}
+let data;
+try{data=normalizeData(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){data=freshData()}
+let modalMode="add",editIndex=-1;
+const $=id=>document.getElementById(id);
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(data));$("saveState").textContent="● Saved in this browser";}
+ catch(e){$("saveState").textContent="⚠ Browser storage unavailable — use Backup";}
+ render();
+}
+function getSubjects(){return data.sections[data.activeSection]||[]}
+function active(){let list=getSubjects();return list.find(s=>s.name===data.activeBySection[data.activeSection])||list[0]}
+function setActiveSubject(name){data.activeBySection[data.activeSection]=name;data.active=name}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+ const everySubject=Object.values(data.sections).flat();
+ const allChapters=everySubject.flatMap(s=>s.chapters);
+ const activeChapters=allChapters.filter(c=>c.status!=="✕ Not doing");
+ const total=activeChapters.length,done=activeChapters.filter(c=>c.status==="Completed").length;
+ const tests=allChapters.filter(c=>["Attempted","Retest required","Passed"].includes(c.test)).length;
+ const skipped=allChapters.filter(c=>c.status==="✕ Not doing").length;
+ const pct=total?Math.round(done/total*100):0;
+ $("subjectsCount").textContent=everySubject.length;$("chaptersCount").textContent=allChapters.length;
+ $("doneCount").textContent=done;$("testsCount").textContent=tests;$("skippedCount").textContent=skipped;
+ $("percent").textContent=pct+"%";$("progressBar").style.width=pct+"%";
+ document.querySelectorAll("[data-section]").forEach(el=>el.classList.toggle("active",el.dataset.section===data.activeSection));
+ const labels={"GS":["General Studies","Subject-wise syllabus and revision tracking"],"CSAT":["CSAT","Quantitative aptitude, reasoning and comprehension"],"Test":["Tests","Test series, sectional tests and performance records"],"Current Affairs":["Current Affairs","Monthly topics, issues and revision tracking"]};
+ $("sectionTitle").textContent=labels[data.activeSection][0];$("sectionDescription").textContent=labels[data.activeSection][1];
+ const subjects=getSubjects();
+ $("subjectList").innerHTML=subjects.map(s=>{
+  let d=s.chapters.filter(c=>c.status==="Completed").length,skip=s.chapters.filter(c=>c.status==="✕ Not doing").length;
+  return `<div class="subject-row ${s.name===data.activeBySection[data.activeSection]?"active":""}" data-subject="${esc(s.name)}"><div class="subject-name">${esc(s.name)}</div><div class="subject-meta">${d}/${s.chapters.length-skip} completed${skip?` · ${skip} excluded`:""}</div></div>`;
+ }).join("");
+ document.querySelectorAll("[data-subject]").forEach(el=>el.onclick=()=>{setActiveSubject(el.dataset.subject);save()});
+ const s=active();
+ if(!s){$("chapterTable").innerHTML='<div class="empty">Add a subject to get started.</div>';return}
+ $("activeTitle").textContent=s.name;
+ const skippedHere=s.chapters.filter(c=>c.status==="✕ Not doing").length;
+ $("subjectSummary").textContent=`${s.chapters.length} items · ${s.chapters.filter(c=>c.status==="Completed").length} completed · ${skippedHere} excluded`;
+ const q=$("search").value.toLowerCase(),f=$("statusFilter").value,sort=$("sortBy").value;
+ let rows=s.chapters.map((c,i)=>({c,i})).filter(x=>(x.c.name.toLowerCase().includes(q)||(x.c.theme||"").toLowerCase().includes(q))&&(f==="All"||x.c.status===f));
+ const pRank={High:3,Medium:2,Low:1};
+ if(sort==="priority")rows.sort((a,b)=>(pRank[b.c.priority]||0)-(pRank[a.c.priority]||0));
+ if(sort==="priority-low")rows.sort((a,b)=>(pRank[a.c.priority]||0)-(pRank[b.c.priority]||0));
+ if(sort==="confidence")rows.sort((a,b)=>(b.c.confidence||0)-(a.c.confidence||0));
+ if(sort==="theme")rows.sort((a,b)=>(a.c.theme||"").localeCompare(b.c.theme||""));
+ if(sort==="name")rows.sort((a,b)=>a.c.name.localeCompare(b.c.name));
+ if(!rows.length){$("chapterTable").innerHTML='<div class="empty">No items match. Add an item or change the filter.</div>';return}
+ const showTestFields=data.activeSection==="Test";
+ const themes=[...new Set(getSubjects().flatMap(subject=>subject.chapters.map(ch=>String(ch.theme||"").trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
+ $("chapterTable").innerHTML=`<table><thead><tr><th>Chapter / Item</th><th>Theme</th><th>Priority</th><th>Confidence</th><th>Status</th>${showTestFields?'<th>Test status</th><th>Score</th>':''}<th>Revision</th><th>Actions</th></tr></thead><tbody>${rows.map(({c,i})=>{
+  const rev=["r1","r2","r3","r4","r5"].filter(k=>c[k]==="Done").length;
+  return `<tr style="${c.status==="✕ Not doing"?"opacity:.55":""}">
+   <td><div class="chapter">${esc(c.name)}</div><div class="sub">PYQs: ${esc(c.pyq||"Pending")}</div></td>
+   <td><select class="theme-input" data-i="${i}" data-k="theme" aria-label="Theme"><option value="">No theme</option>${themes.map(theme=>`<option value="${esc(theme)}" ${theme===(c.theme||"")?"selected":""}>${esc(theme)}</option>`).join("")}<option value="__create_theme__">＋ Create new theme…</option><option value="__delete_theme__">🗑 Delete a theme…</option></select></td>
+   <td><select class="${priorityClass(c.priority)}" data-i="${i}" data-k="priority" aria-label="Priority">${opts(["High","Medium","Low"],c.priority||"Medium")}</select></td>
+   <td><div class="confidence-stars" aria-label="Confidence ${c.confidence||0} out of 5">${[1,2,3,4,5].map(n=>`<button type="button" class="confidence-star ${n<=(c.confidence||0)?"on":""}" data-confidence="${i}" data-value="${n}" title="Set confidence to ${n} out of 5" aria-label="${n} stars">★</button>`).join("")}</div></td>
+   <td><select class="status-select ${statusClass(c.status)}" data-i="${i}" data-k="status" aria-label="Status">${opts(["Not started","In progress","Completed","✕ Not doing"],c.status)}</select></td>
+   ${showTestFields?`<td><select class="test-select ${testClass(c.test)}" data-i="${i}" data-k="test" aria-label="Test">${opts(["Not attempted","Scheduled","Attempted","Retest required","Passed"],c.test)}</select></td><td><input data-i="${i}" data-k="score" value="${esc(c.score)}" placeholder="e.g. 72/100"></td>`:''}
+   <td><details><summary>${rev}/5</summary><div style="min-width:145px;padding-top:7px">${["r1","r2","r3","r4","r5"].map((k,j)=>`<label style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:5px 0">R${j+1} · ${[1,7,21,45,90][j]}d <select class="revision-select ${revisionClass(c[k])}" data-i="${i}" data-k="${k}" style="width:90px">${opts(["Pending","Due","Done","Skipped"],c[k])}</select></label>`).join("")}</div></details></td>
+   <td><div class="actions"><button class="light tiny" data-edit="${i}">Edit</button><button type="button" class="light tiny" data-notes-made="${i}" aria-pressed="${!!c.notesMade}" title="Mark whether notes have been made">${c.notesMade?"✅ Notes made":"⬜ Notes not made"}</button><button class="light tiny delete-btn" data-delete="${i}" title="Delete item">Delete</button></div></td>
+  </tr>`;
+ }).join("")}</tbody></table>`;
+ document.querySelectorAll("[data-i]").forEach(el=>el.addEventListener("change",()=>{
+  const chapter=s.chapters[+el.dataset.i],key=el.dataset.k;
+  if(key==="theme"&&el.value==="__create_theme__"){
+   el.value=chapter.theme||"";
+   openThemeCreator(chapter);
+   return;
+  }
+  if(key==="theme"&&el.value==="__delete_theme__"){
+   el.value=chapter.theme||"";
+   openThemeDeleter();
+   return;
+  }
+  chapter[key]=el.value;localStorage.setItem(KEY,JSON.stringify(data));render();
+ }));
+ document.querySelectorAll("[data-confidence]").forEach(el=>el.onclick=()=>{let idx=+el.dataset.confidence,val=+el.dataset.value;let chapter=s.chapters[idx];chapter.confidence=chapter.confidence===val?0:val;localStorage.setItem(KEY,JSON.stringify(data));render()});
+ document.querySelectorAll("[data-edit]").forEach(el=>el.onclick=()=>openEdit(+el.dataset.edit));
+ document.querySelectorAll("[data-notes-made]").forEach(el=>el.onclick=()=>{
+  const chapter=s.chapters[+el.dataset.notesMade];
+  chapter.notesMade=!chapter.notesMade;
+  save();
+ });
+ document.querySelectorAll("[data-delete]").forEach(el=>el.onclick=()=>deleteChapter(+el.dataset.delete));
+}
+function openThemeCreator(chapter){
+ const existing=document.getElementById("themeCreatorOverlay");
+ if(existing)existing.remove();
+ const overlay=document.createElement("div");
+ overlay.id="themeCreatorOverlay";
+ overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.48);display:flex;align-items:center;justify-content:center;padding:18px";
+ overlay.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="themeCreatorTitle" style="width:min(420px,100%);background:#fff;color:#172033;border-radius:14px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.24)">
+  <div id="themeCreatorTitle" style="font-size:17px;font-weight:700;margin-bottom:6px">Create a theme</div>
+  <div style="font-size:13px;color:#64748b;margin-bottom:14px">Create a reusable theme for chapters in this section.</div>
+  <input id="newThemeName" type="text" maxlength="80" placeholder="e.g. Parliament, Fundamental Rights" autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-bottom:16px">
+  <div style="display:flex;justify-content:flex-end;gap:8px">
+   <button type="button" id="cancelTheme" style="padding:9px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;cursor:pointer">Cancel</button>
+   <button type="button" id="createThemeConfirm" style="padding:9px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer">Create theme</button>
+  </div>
+  <div id="themeCreatorError" role="alert" style="display:none;color:#b91c1c;font-size:12px;margin-top:10px"></div>
+ </div>`;
+ document.body.appendChild(overlay);
+ const input=document.getElementById("newThemeName");
+ const close=()=>{if(overlay.isConnected)overlay.remove()};
+ const create=()=>{
+  const theme=input.value.trim();
+  const error=document.getElementById("themeCreatorError");
+  if(!theme){error.textContent="Enter a theme name first.";error.style.display="block";input.focus();return}
+  const normalized=theme.toLocaleLowerCase();
+  const alreadyExists=getSubjects().some(subject=>subject.chapters.some(item=>(item.theme||"").trim().toLocaleLowerCase()===normalized));
+  chapter.theme=alreadyExists?getSubjects().flatMap(subject=>subject.chapters).find(item=>(item.theme||"").trim().toLocaleLowerCase()===normalized).theme:theme;
+  close();
+  save();
+ };
+ document.getElementById("createThemeConfirm").addEventListener("click",create);
+ document.getElementById("cancelTheme").addEventListener("click",()=>{close();render()});
+ overlay.addEventListener("click",e=>{if(e.target===overlay){close();render()}});
+ input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();create()}if(e.key==="Escape"){close();render()}});
+ requestAnimationFrame(()=>input.focus());
+}
+function openThemeDeleter(){
+ const themes=[...new Set(getSubjects().flatMap(subject=>subject.chapters.map(ch=>String(ch.theme||"").trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
+ if(!themes.length){alert("There are no themes to delete in this section.");render();return}
+ const overlay=document.createElement("div");
+ overlay.id="themeDeleteOverlay";
+ overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.48);display:flex;align-items:center;justify-content:center;padding:18px";
+ overlay.innerHTML=`<div role="dialog" aria-modal="true" style="width:min(420px,100%);background:#fff;color:#172033;border-radius:14px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.24)">
+  <div style="font-size:17px;font-weight:700;margin-bottom:6px">Delete a theme</div>
+  <div style="font-size:13px;color:#64748b;margin-bottom:14px">Deleting a theme removes it from every chapter in this section. Chapters and notes will not be deleted.</div>
+  <select id="themeToDelete" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:16px">${themes.map(theme=>`<option value="${esc(theme)}">${esc(theme)}</option>`).join("")}</select>
+  <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelThemeDelete" class="light">Cancel</button><button type="button" id="confirmThemeDelete" class="delete-btn">Delete theme</button></div>
+ </div>`;
+ document.body.appendChild(overlay);
+ const close=()=>overlay.remove();
+ document.getElementById("cancelThemeDelete").onclick=()=>{close();render()};
+ document.getElementById("confirmThemeDelete").onclick=()=>{
+  const chosen=document.getElementById("themeToDelete").value;
+  if(!confirm(`Remove the theme “${chosen}” from all chapters in this section?`))return;
+  getSubjects().forEach(subject=>subject.chapters.forEach(ch=>{if((ch.theme||"").trim()===chosen)ch.theme="";}));
+  close();save();
+ };
+ overlay.addEventListener("click",e=>{if(e.target===overlay){close();render()}});
+}
+function opts(arr,val){return arr.map(x=>`<option ${x===val?"selected":""}>${x}</option>`).join("")}
+function statusClass(v){return v==="Completed"?"status-completed":v==="In progress"?"status-progress":v==="✕ Not doing"?"status-skip":"status-pending"}
+function priorityClass(v){return "priority-"+String(v||"Medium").toLowerCase()}
+function testClass(v){return "test-"+String(v||"Not attempted").toLowerCase().replace(/[^a-z]+/g,"-")}
+function revisionClass(v){return "revision-"+String(v||"Pending").toLowerCase()}
+function deleteChapter(i){let s=active(),name=s.chapters[i]?.name;if(!name)return;if(confirm(`Delete “${name}” and its test/revision history? This cannot be undone.`)){s.chapters.splice(i,1);save()}}
+function openModal(mode,index=-1){modalMode=mode;editIndex=index;$("modalTitle").textContent=mode==="add"?"Add chapter":"Edit chapter";$("modalInput").value=mode==="edit"?active().chapters[index].name:"";$("modal").style.display="flex";$("modalInput").focus()}
+function closeModal(){$("modal").style.display="none"}
+document.querySelectorAll("[data-section]").forEach(el=>el.addEventListener("click",()=>{data.activeSection=el.dataset.section;let list=getSubjects();if(!list.some(s=>s.name===data.activeBySection[data.activeSection]))data.activeBySection[data.activeSection]=list[0]?.name||"";save()}));
+$("addSubject").onclick=()=>{let name=$("newSubject").value.trim();if(!name)return;if(getSubjects().some(s=>s.name.toLowerCase()===name.toLowerCase()))return alert("That subject already exists.");getSubjects().push({name,chapters:[]});setActiveSubject(name);$("newSubject").value="";save()};
+$("addChapter").onclick=()=>openModal("add");
+$("cancelModal").onclick=closeModal;
+$("saveModal").onclick=()=>{let name=$("modalInput").value.trim();if(!name)return;let s=active();if(modalMode==="add")s.chapters.push(makeChapter(name));else s.chapters[editIndex].name=name;closeModal();save()};
+function openEdit(i){let s=active(),c=s.chapters[i];let newName=prompt("Chapter name",c.name);if(newName===null)return;if(!newName.trim())return;if(newName.trim()!==c.name)c.name=newName.trim();let notes=prompt("Notes / weak areas (optional)",c.notes||"");if(notes!==null)c.notes=notes;save()}
+$("search").oninput=render;$("statusFilter").onchange=render;$("sortBy").onchange=render;
+$("export").onclick=()=>{let rows=[["Section","Subject","Chapter","Theme","Priority","Confidence (1-5)","Status","Test","Score","PYQs","R1","R2","R3","R4","R5","Notes"]];Object.entries(data.sections).forEach(([section,subjects])=>subjects.forEach(s=>s.chapters.forEach(c=>rows.push([section,s.name,c.name,c.theme,c.priority,c.confidence,c.status,section==="Test"?c.test:"",section==="Test"?c.score:"",c.pyq,c.r1,c.r2,c.r3,c.r4,c.r5,c.notes]))));let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.href=u;a.download="UPSC_Preparation_Tracker.csv";a.click();URL.revokeObjectURL(u)};
+
+$("backup").onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:"UPSC Preparation Tracker",version:3,exportedAt:new Date().toISOString(),data},null,2)],{type:"application/json"});
+ const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="UPSC_Tracker_Backup.json";a.click();URL.revokeObjectURL(u);
+};
+$("restore").onclick=()=>$("restoreFile").click();
+$("restoreFile").onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text()),incoming=normalizeData(parsed.data||parsed);
+  if(!confirm("Restore this backup? It will replace the tracker currently open in this browser.")){e.target.value="";return}
+  data=incoming;save();alert("Backup restored successfully.");
+ }catch(err){alert("Could not read this backup. Please select a valid UPSC tracker JSON backup.")}
+ e.target.value="";
+};
+render();
+</script>
+</body></html>
